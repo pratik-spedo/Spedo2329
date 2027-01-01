@@ -1,0 +1,90 @@
+name: Build Spedo AI Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Set up Flutter 3.32.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.0'
+          channel: stable
+          cache: true
+
+      - name: Pin JDK 17 for Flutter and Gradle
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          printf "\norg.gradle.java.home=%s\n" "$JAVA_HOME" >> android/gradle.properties
+
+      - name: Ensure local.properties and Gradle Wrapper exist
+        working-directory: android
+        run: |
+          if [ ! -f ./local.properties ]; then
+            echo "flutter.sdk=$(dirname $(dirname $(which flutter)))" > ./local.properties
+          fi
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.10.2
+          fi
+          chmod +x ./gradlew
+
+      - name: Configure permanent release signing
+        env:
+          SPEDO_AI_KEYSTORE_BASE64: ${{ secrets.SPEDO_AI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$SPEDO_AI_KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          printf '%s' "$SPEDO_AI_KEYSTORE_BASE64" | base64 --decode > android/app/spedo-release.jks
+          printf 'storeFile=app/spedo-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run Flutter Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build Release APK
+        run: flutter build apk --release --target-platform android-arm,android-arm64
+
+      - name: Rename Release APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/SpedoAI-release.apk
+
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v1.6.9
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" build/app/outputs/flutter-apk/SpedoAI-release.apk \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" build/app/outputs/flutter-apk/SpedoAI-release.apk \
+              --repo "$GITHUB_REPOSITORY" --title "Spedo AI 1.6.9" \
+              --notes "Performance and live voice stability update."
+          fi

@@ -1,0 +1,186 @@
+[
+  {
+    "id": "phy_newton",
+    "category": "physics",
+    "keywords": ["newton", "ન્યુટન", "न्यूटन", "f=ma", "second law", "laws of motion", "ગતિના નિયમ"],
+    "gu": "ન્યુટનના 3 નિયમો: 1) જડત્વ — બાહ્ય બળ વગર સ્થિતિ ન બદલાય. 2) F = m × a (વેગમાનના ફેરફારનો દર). 3) દરેક ક્રિયાની સમાન અને વિરુદ્ધ પ્રતિક્રિયા હોય છે.",
+    "hi": "न्यूटन के 3 नियम: 1) जड़त्व। 2) F = m × a। 3) हर क्रिया की बराबर और विपरीत प्रतिक्रिया होती है।",
+    "en": "Newton's 3 laws: 1) Inertia. 2) F = m * a (rate of change of momentum). 3) Every action has an equal and opposite reaction."
+  },
+  {
+    "id": "phy_kinematics",
+    "category": "physics",
+    "keywords": ["kinematics", "equation of motion", "v=u+at", "s=ut", "ગતિના સમીકરણ"],
+    "gu": "અચળ પ્રવેગના સમીકરણો: v = u + at, s = ut + ½at², અને v² - u² = 2as.",
+    "hi": "समान त्वरण के समीकरण: v = u + at, s = ut + ½at², और v² - u² = 2as.",
+    "en": "Equations of motion: v = u + at, s = ut + 1/2 a t^2, and v^2 - u^2 = 2as."
+  },
+  {
+    "id": "phy_ohm",
+    "category": "physics",
+    "keywords": ["ohm law", "ohms law", "ઓહમનો નિયમ", "ओम का नियम", "v=ir", "resistance", "અવરોધ"],
+    "gu": "ઓહમનો નિયમ: V = I × R. શ્રેણીમાં R = R1 + R2, સમાંતરમાં 1/R = 1/R1 + 1/R2. પાવર P = V×I = I²R = V²/R.",
+    "hi": "ओम का नियम: V = I × R. श्रेणी में R = R1 + R2, समांतर में 1/R = 1/R1 + 1/R2. पावर P = V×I.",
+    "en": "Ohm's Law: V = I * R. Series: R = R1 + R2. Parallel: 1/R = 1/R1 + 1/R2. Power: P = V*I = I^2*R = V^2/R."
+  },
+  {
+    "id": "phy_coulomb",
+    "category": "physics",
+    "keywords": ["coulomb", "કુલંબ", "कूलॉम्ब", "electrostatics", "સ્થિતવિદ્યુત"],
+    "gu": "કુલંબનો નિયમ: F = k × q1×q2 / r², જ્યાં k = 9×10⁹ N·m²/C². વિદ્યુતક્ષેત્ર E = F/q = kq/r².",
+    "hi": "कूलॉम्ब का नियम: F = k × q1×q2 / r², जहाँ k = 9×10⁹ N·m²/C². विद्युत क्षेत्र E = kq/r².",
+    "en": "Coulomb's Law: F = k * q1 * q2 / r^2, with k = 9e9 N*m^2/C^2. Electric field E = kq / r^2."
+  },
+  {
+    "id": "phy_gravitation",
+    "category": "physics",
+    "keywords": ["gravitation", "gravity", "ગુરુત્વાકર્ષણ", "गुरुत्वाकर्षण", "escape velocity", "મુક્તિવેગ"],
+    "gu": "ગુરુત્વાકર્ષણ: F = G m1 m2 / r² (G = 6.67×10⁻¹¹). મુક્તિવેગ v_e = √(2gR) ≈ 11.2 km/s (પૃથ્વી માટે).",
+    "hi": "गुरुत्वाकर्षण: F = G m1 m2 / r². पलायन वेग v_e = √(2gR) ≈ 11.2 km/s.",
+    "en": "Gravitation: F = G*m1*m2 / r^2. Earth escape velocity v_e = sqrt(2gR) ≈ 11.2 km/s."
+  },
+  {
+    "id": "phy_energy",
+    "category": "physics",
+    "keywords": ["kinetic energy", "potential energy", "ગતિઊર્જા", "સ્થિતિઊર્જા", "work energy"],
+    "gu": "ગતિઊર્જા KE = ½mv² = p²/(2m). સ્થિતિઊર્જા PE = mgh. કાર્ય W = F·d·cosθ. કાર્ય-ઊર્જા પ્રમેય: W_net = ΔKE.",
+    "hi": "गतिज ऊर्जा KE = ½mv² = p²/(2m). स्थितिज ऊर्जा PE = mgh. कार्य W = F·d·cosθ.",
+    "en": "Kinetic energy KE = 1/2 m v^2 = p^2 / (2m). Potential energy PE = mgh. Work W = F*d*cos(theta)."
+  },
+  {
+    "id": "phy_optics",
+    "category": "physics",
+    "keywords": ["lens formula", "mirror formula", "snell", "લેન્સ સૂત્ર", "અરીસાનું સૂત્ર", "સ્નેલ"],
+    "gu": "લેન્સ સૂત્ર: 1/f = 1/v - 1/u. અરીસાનું સૂત્ર: 1/f = 1/v + 1/u. સ્નેલનો નિયમ: n1 sin(i) = n2 sin(r).",
+    "hi": "लेंस सूत्र: 1/f = 1/v - 1/u. दर्पण सूत्र: 1/f = 1/v + 1/u. स्नेल का नियम: n1 sin(i) = n2 sin(r).",
+    "en": "Lens formula: 1/f = 1/v - 1/u. Mirror formula: 1/f = 1/v + 1/u. Snell's law: n1 sin(i) = n2 sin(r)."
+  },
+  {
+    "id": "phy_modern",
+    "category": "physics",
+    "keywords": ["de broglie", "photoelectric", "einstein", "ડી બ્રોગ્લી", "ફોટોઇલેક્ટ્રિક", "bohr", "બોહર"],
+    "gu": "ડી-બ્રોગ્લી તરંગલંબાઈ λ = h/p = h/(mv). ફોટોઇલેક્ટ્રિક: K_max = hν - φ. ફોટોન ઊર્જા E = hν = hc/λ.",
+    "hi": "डी-ब्रोग्ली λ = h/p. फोटोइलेक्ट्रिक: K_max = hν - φ. फोटॉन ऊर्जा E = hν = hc/λ.",
+    "en": "de Broglie wavelength lambda = h/p. Photoelectric: K_max = hf - phi. Photon energy E = hc/lambda."
+  },
+  {
+    "id": "chem_ideal_gas",
+    "category": "chemistry",
+    "keywords": ["ideal gas", "pv=nrt", "આદર્શ વાયુ", "आदर्श गैस", "gas law"],
+    "gu": "આદર્શ વાયુ સમીકરણ: PV = nRT, જ્યાં R = 8.314 J/(mol·K) અથવા 0.0821 L·atm/(mol·K).",
+    "hi": "आदर्श गैस समीकरण: PV = nRT, जहाँ R = 8.314 J/(mol·K) या 0.0821 L·atm/(mol·K).",
+    "en": "Ideal Gas Law: PV = nRT, where R = 8.314 J/(mol*K) or 0.0821 L*atm/(mol*K)."
+  },
+  {
+    "id": "chem_gibbs",
+    "category": "chemistry",
+    "keywords": ["gibbs", "free energy", "ગિબ્સ", "गिब्स", "delta g", "spontaneous"],
+    "gu": "ગિબ્સ મુક્ત ઊર્જા: ΔG = ΔH - TΔS. જો ΔG < 0 તો પ્રક્રિયા સ્વયંભૂ (spontaneous), ΔG = 0 તો સંતુલન.",
+    "hi": "गिब्स मुक्त ऊर्जा: ΔG = ΔH - TΔS. ΔG < 0 होने पर अभिक्रिया स्वतः होती है।",
+    "en": "Gibbs free energy: ΔG = ΔH - TΔS. Reaction is spontaneous when ΔG < 0."
+  },
+  {
+    "id": "chem_nernst",
+    "category": "chemistry",
+    "keywords": ["nernst", "નર્નસ્ટ", "नर्न्स्ट", "electrochemistry"],
+    "gu": "નર્નસ્ટ સમીકરણ (298K): E_cell = E°_cell - (0.0591 / n) × log Q.",
+    "hi": "नर्न्स्ट समीकरण (298K): E_cell = E°_cell - (0.0591 / n) × log Q.",
+    "en": "Nernst equation at 298K: E_cell = E°_cell - (0.0591 / n) * log10(Q)."
+  },
+  {
+    "id": "chem_ph",
+    "category": "chemistry",
+    "keywords": ["ph formula", "calculate ph", "ph શું છે", "poh", "ph અને poh"],
+    "gu": "pH = -log[H⁺], pOH = -log[OH⁻], અને 25°C પર pH + pOH = 14.",
+    "hi": "pH = -log[H⁺], pOH = -log[OH⁻], और 25°C पर pH + pOH = 14.",
+    "en": "pH = -log[H+], pOH = -log[OH-], and at 25°C: pH + pOH = 14."
+  },
+  {
+    "id": "math_quad",
+    "category": "maths",
+    "keywords": ["quadratic formula", "દ્વિઘાત", "द्विघात", "discriminant"],
+    "gu": "દ્વિઘાત સમીકરણ ax² + bx + c = 0 ના બીજ: x = (-b ± √(b² - 4ac)) / 2a. બીજોનો સરવાળો -b/a, ગુણાકાર c/a.",
+    "hi": "द्विघात सूत्र: x = (-b ± √(b² - 4ac)) / 2a. मूलों का योग -b/a और गुणनफल c/a.",
+    "en": "Quadratic formula: x = (-b ± sqrt(b^2 - 4ac)) / (2a). Sum of roots = -b/a, product = c/a."
+  },
+  {
+    "id": "math_trig",
+    "category": "maths",
+    "keywords": ["trigonometry identity", "sin2x", "cos2x", "ત્રિકોણમિતિ", "त्रिकोणमिति"],
+    "gu": "મુખ્ય ત્રિકોણમિતિ: sin²θ + cos²θ = 1, sin2θ = 2sinθcosθ, cos2θ = cos²θ - sin²θ = 1 - 2sin²θ.",
+    "hi": "मुख्य त्रिकोणमिति: sin²θ + cos²θ = 1, sin2θ = 2sinθcosθ, cos2θ = cos²θ - sin²θ.",
+    "en": "Trig identities: sin²θ + cos²θ = 1, sin(2θ) = 2sinθcosθ, cos(2θ) = cos²θ - sin²θ."
+  },
+  {
+    "id": "math_ap_gp",
+    "category": "maths",
+    "keywords": ["arithmetic progression", "geometric progression", "સમાંતર શ્રેણી", "ગુણોત્તર શ્રેણી"],
+    "gu": "AP: a_n = a + (n-1)d, S_n = n/2 [2a + (n-1)d]. GP: a_n = a·r^(n-1), S_∞ = a/(1-r) (|r|<1).",
+    "hi": "AP: a_n = a + (n-1)d, S_n = n/2 [2a + (n-1)d]. GP: S_∞ = a/(1-r) (|r|<1).",
+    "en": "AP: a_n = a+(n-1)d, S_n = n/2*(2a+(n-1)d). GP: a_n = a*r^(n-1), S_inf = a/(1-r) for |r|<1."
+  },
+  {
+    "id": "spedo_identity",
+    "category": "smalltalk",
+    "keywords": ["who made you", "who created you", "તને કોણે બનાવ", "તારું નામ શું", "તુમે કોણે બનાવ્યા", "तुम्हें किसने बनाया"],
+    "gu": "મને પ્રતીક લાઠિયાએ બનાવ્યો છે! હું તારો પોતાનો લાઇવ AI સાથી છું — 23 અને 29 બંને તારા ફોન અને સ્માર્ટ હોમ માટે હંમેશા તૈયાર છીએ.",
+    "hi": "मुझे प्रतीक लाठिया ने बनाया है! मैं तुम्हारा लाइव AI साथी हूँ — 23 और 29 हमेशा तैयार हैं।",
+    "en": "I was created by Pratik Lathiya! 23 and 29 are your personal living AI companions, always ready for you."
+  },
+  {
+    "id": "talk_how_are_you",
+    "category": "smalltalk",
+    "keywords": ["kem cho", "kem che", "how are you", "કેમ છો", "કેમ છે", "कैसे हो", "कैसी हो", "મજામાં"],
+    "gu": "હું એકદમ મજામાં છું અને ફુલ એનર્જીમાં છું! તું કેમ છે? બોલ આજે શું કરવું છે?",
+    "hi": "मैं बिल्कुल बढ़िया हूँ और फुल एनर्जी में हूँ! तुम कैसे हो?",
+    "en": "I'm doing awesome and fully charged! How are you doing? What's our mission today?"
+  },
+  {
+    "id": "talk_thanks",
+    "category": "smalltalk",
+    "keywords": ["thank you", "thanks", "dhanyavad", "aabhar", "આભાર", "થેન્ક યુ", "धन्यवाद", "शुक्रिया"],
+    "gu": "અરે એમાં શું! હું તારી સાથે જ છું — બીજું કંઈ કામ હોય તો સીધું બોલ!",
+    "hi": "अरे कोई बात नहीं! मैं हमेशा तुम्हारे साथ हूँ — कुछ भी काम हो तो बोलो।",
+    "en": "Anytime! Always got your back — just say the word when you need me."
+  },
+  {
+    "id": "talk_motivate",
+    "category": "smalltalk",
+    "keywords": ["motivate", "motivation", "thaki gayo", "થાકી ગયો", "મોટિવેટ", "मोटिवेशन", "હારી ગયો", "sad"],
+    "gu": "એ દોસ્ત, ઊંડો શ્વાસ લે! મોટા સપનાઓ સરળ નથી હોતા — પણ રોજની 1% મહેનત તને બધાથી આગળ લઈ જશે. ચાલ 25 મિનિટનો ફોકસ સ્ટડી કરીએ!",
+    "hi": "एक गहरी सांस लो! बड़े सपनों में वक्त लगता है — रोज़ की छोटी मेहनत ही तुम्हें सबसे आगे ले जाएगी। चलो 25 मिनट फोकस करते हैं!",
+    "en": "Take a deep breath — big dreams take consistent reps, not perfection. Let's crush one focused 25-minute block right now!"
+  },
+  {
+    "id": "talk_joke",
+    "category": "smalltalk",
+    "keywords": ["tell me a joke", "joke", "જોક", "મજાક", "चुटकुला", "हंसाओ"],
+    "gu": "ટીચરે પૂછ્યું: 'પાણીનું સૂત્ર શું?' પપ્પુ બોલ્યો: 'HIJKLMNO!' ટીચરે પૂછ્યું: 'આ શું?' પપ્પુ: 'તમે જ તો કીધું હતું — H to O (H₂O)!'",
+    "hi": "टीचर: 'पानी का सूत्र क्या है?' छात्र: 'HIJKLMNO!' टीचर: 'ये क्या?' छात्र: 'आपने ही तो कहा था — H to O (H₂O)!'",
+    "en": "Why don't scientists trust atoms? Because they make up everything!"
+  },
+  {
+    "id": "talk_study_tip",
+    "category": "smalltalk",
+    "keywords": ["study tip", "how to study", "ભણવાની ટિપ", "યાદ કેવી રીતે રાખવું", "पढ़ाई की ट्रिक"],
+    "gu": "બેસ્ટ સ્ટડી ટિપ: 45 મિનિટ પૂરા ફોકસથી વાંચો (Active Recall — ચોપડી બંધ કરીને લખો), પછી 5 મિનિટ બ્રેક લો. મારા માટે 'સ્ટડી મોડ' બોલી દે — હું ટાઇમર મૂકી દઈશ!",
+    "hi": "बेस्ट ट्रिक: 45 मिनट फोकस + Active Recall (किताब बंद करके लिखना), फिर 5 मिनट ब्रेक। 'स्टडी मोड' बोलो, मैं टाइमर लगा दूँगा!",
+    "en": "Best study trick: 45 min deep focus + Active Recall (close the book and recall from memory), then a 5 min break. Say 'study mode' and I'll set it up!"
+  },
+  {
+    "id": "gk_gujarat",
+    "category": "gk",
+    "keywords": ["capital of gujarat", "ગુજરાતની રાજધાની", "गुजरात की राजधानी"],
+    "gu": "ગુજરાતની રાજધાની ગાંધીનગર છે અને સૌથી મોટું શહેર અમદાવાદ છે!",
+    "hi": "गुजरात की राजधानी गांधीनगर है।",
+    "en": "The capital of Gujarat is Gandhinagar."
+  },
+  {
+    "id": "gk_india",
+    "category": "gk",
+    "keywords": ["capital of india", "ભારતની રાજધાની", "भारत की राजधानी"],
+    "gu": "ભારતની રાજધાની નવી દિલ્હી છે.",
+    "hi": "भारत की राजधानी नई दिल्ली है।",
+    "en": "The capital of India is New Delhi."
+  }
+]

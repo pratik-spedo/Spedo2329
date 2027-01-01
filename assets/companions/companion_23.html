@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 700px;
+  }
+
+  .stage {
+    position: relative;
+    width: 90%;
+    height: 90%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-style: preserve-3d;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    transition: transform 0.11s linear;
+    will-change: transform;
+  }
+
+  .body-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    animation: floatIdle 3.4s ease-in-out infinite;
+    transform-origin: center center;
+    will-change: transform;
+  }
+
+  .avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+    user-select: none;
+    -webkit-user-drag: none;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+  }
+
+  .eyes-layer {
+    position: absolute;
+    top: 30%;
+    left: 33%;
+    width: 34%;
+    height: 22%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .eye {
+    position: relative;
+    width: 44%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%, #38BDF8 0%, #0C4A6E 58%, #041B2D 100%);
+    border: 2px solid rgba(186, 230, 253, 0.92);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.9), inset 0 0 6px rgba(255, 255, 255, 0.45);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, height 0.14s ease, border-radius 0.18s ease, box-shadow 0.25s ease;
+  }
+
+  .pupil {
+    width: 72%;
+    height: 72%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease-out;
+  }
+
+  .pupil svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 4px #E0F2FE);
+  }
+
+  .eye.blink {
+    transform: scaleY(0.08);
+  }
+
+  .expr-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+  }
+
+  /* Tiny floating mood badge (GPU opacity/transform only) */
+  .mood-badge {
+    position: absolute;
+    top: 2%;
+    right: 4%;
+    width: 24%;
+    height: 24%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 9;
+    animation: badgePop 1.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .mood-badge svg { width: 100%; height: 100%; filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.9)); }
+
+  /* Subtle radar ring shown during search */
+  .scan-ring {
+    position: absolute;
+    top: 22%;
+    left: 22%;
+    width: 56%;
+    height: 38%;
+    border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.78);
+    display: none;
+    pointer-events: none;
+    z-index: 7;
+    animation: scanPulse 1.1s ease-out infinite;
+    will-change: transform, opacity;
+  }
+
+  /* Mouth wave pill shown when speaking */
+  .talk-mouth {
+    position: absolute;
+    top: 56%;
+    left: 41%;
+    width: 18%;
+    height: 8%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38BDF8, #E0F2FE, #38BDF8);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.95);
+    display: none;
+    pointer-events: none;
+    z-index: 6;
+    animation: mouthTalk 0.28s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .glasses {
+    position: absolute;
+    top: 28%;
+    left: 28%;
+    width: 44%;
+    height: 24%;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 8;
+  }
+  .lens {
+    width: 45%;
+    height: 82%;
+    border-radius: 7px;
+    border: 2px solid #F8FAFC;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+  .lens.l { background: rgba(56, 189, 248, 0.68); }
+  .lens.r { background: rgba(244, 63, 94, 0.68); }
+
+  .sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7DD3FC;
+    box-shadow: 0 0 10px #38BDF8;
+    opacity: 0;
+  }
+  .s1 { top: 14%; left: 16%; animation: sparkFloat 2.8s ease-in-out infinite 0.1s; }
+  .s2 { top: 12%; right: 14%; animation: sparkFloat 3.1s ease-in-out infinite 0.9s; }
+  .s3 { bottom: 16%; left: 12%; animation: sparkFloat 2.6s ease-in-out infinite 1.6s; }
+  .s4 { bottom: 14%; right: 16%; animation: sparkFloat 3.3s ease-in-out infinite 0.5s; }
+
+  /* Listening */
+  .stage.listening .body-wrap { animation: pulseListen 1.05s ease-in-out infinite; }
+  .stage.listening .eye { box-shadow: 0 0 15px #38BDF8, inset 0 0 7px #FFFFFF; transform: scale(1.09); }
+  .stage.listening .spark { opacity: 0.7; animation-duration: 1.4s; }
+
+  /* Speaking */
+  .stage.speaking .body-wrap { animation: speakTalk 0.42s ease-in-out infinite; }
+  .stage.speaking .eye { box-shadow: 0 0 18px #7DD3FC, inset 0 0 8px #FFFFFF; }
+  .stage.speaking .pupil { animation: speakPupil 0.36s ease-in-out infinite; }
+  .stage.speaking .talk-mouth { display: block; }
+  .stage.speaking .spark { opacity: 0.9; animation-duration: 1.2s; }
+
+  /* Thinking */
+  .stage.thinking .body-wrap { animation: thinkTilt 2.2s ease-in-out infinite; }
+  .stage.thinking .pupil { animation: thinkLook 2.4s ease-in-out infinite; }
+  .stage.thinking .eye { border-color: #BAE6FD; box-shadow: 0 0 14px #0EA5E9, inset 0 0 6px #E0F2FE; }
+  .stage.thinking .mb-think { display: flex; }
+
+  /* Searching / Advance Search */
+  .stage.searching .body-wrap { animation: searchBob 1.1s ease-in-out infinite; }
+  .stage.searching .pupil { animation: radarScan 0.95s ease-in-out infinite; }
+  .stage.searching .eye { border-color: #34D399; box-shadow: 0 0 14px #38BDF8, inset 0 0 6px #FFFFFF; }
+  .stage.searching .scan-ring { display: block; }
+  .stage.searching .mb-search { display: flex; }
+
+  /* Reading Screen / Book */
+  .stage.reading .body-wrap { animation: floatSleepy 3.2s ease-in-out infinite; }
+  .stage.reading .pupil { animation: readLines 2.1s linear infinite; }
+  .stage.reading .glasses { display: flex; }
+  .stage.reading .lens.l, .stage.reading .lens.r { background: rgba(186, 230, 253, 0.34); }
+  .stage.reading .mb-read { display: flex; }
+
+  /* Working */
+  .stage.working .body-wrap { animation: pulseListen 0.85s ease-in-out infinite; }
+  .stage.working .eye { border-color: #7DD3FC; box-shadow: 0 0 14px #0EA5E9; }
+  .stage.working .mb-work { display: flex; }
+
+  /* Charging */
+  .stage.charging .body-wrap { animation: chargeRise 1.35s ease-in-out infinite; }
+  .stage.charging .eye { border-color: #FDE047; box-shadow: 0 0 16px #FDE047, inset 0 0 8px #FFFFFF; }
+  .stage.charging .spark { opacity: 0.95; animation-duration: 0.95s; background: #FDE047; box-shadow: 0 0 12px #FDE047; }
+  .stage.charging .mb-charge { display: flex; }
+
+  /* Happy / Music */
+  .stage.music .body-wrap, .stage.happy .body-wrap { animation: musicBounce 0.68s ease-in-out infinite; }
+  .stage.music .eye, .stage.happy .eye { background: transparent; border: none; box-shadow: none; }
+  .stage.music .pupil, .stage.happy .pupil { display: none; }
+  .stage.music .expr-happy, .stage.happy .expr-happy { display: block; }
+  .stage.music .mb-music { display: flex; }
+
+  /* Celebrating / Excited */
+  .stage.celebrating .body-wrap, .stage.excited .body-wrap { animation: partyJump 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+  .stage.celebrating .eye, .stage.excited .eye { background: transparent; border: none; box-shadow: none; }
+  .stage.celebrating .pupil, .stage.excited .pupil { display: none; }
+  .stage.celebrating .expr-star, .stage.excited .expr-star { display: block; }
+  .stage.celebrating .spark, .stage.excited .spark { opacity: 1; animation-duration: 0.8s; background: #FDE047; box-shadow: 0 0 14px #38BDF8; }
+  .stage.celebrating .mb-star, .stage.excited .mb-star { display: flex; }
+
+  /* Greeting (Friendly wink + wave bounce) */
+  .stage.greeting .body-wrap { animation: greetWave 0.85s ease-in-out infinite; }
+  .stage.greeting #eyeR { background: transparent; border: none; box-shadow: none; }
+  .stage.greeting #pupilR { display: none; }
+  .stage.greeting #eyeR .expr-happy { display: block; }
+  .stage.greeting .mb-greet { display: flex; }
+  .stage.greeting .spark { opacity: 0.85; background: #FDE047; }
+
+  /* Care (Mealtime / low battery / sweet care) */
+  .stage.care .body-wrap { animation: careSway 2.0s ease-in-out infinite; }
+  .stage.care .eye { background: transparent; border: none; box-shadow: none; }
+  .stage.care .pupil { display: none; }
+  .stage.care .expr-heart { display: block; }
+  .stage.care .mb-heart { display: flex; }
+
+  /* Proud */
+  .stage.proud .body-wrap { animation: proudStand 1.8s ease-in-out infinite; }
+  .stage.proud .eye { border-color: #FDE68A; box-shadow: 0 0 14px #FDE047; transform: scaleY(0.82); }
+  .stage.proud .mb-star { display: flex; }
+
+  /* Surprised */
+  .stage.surprised .body-wrap { animation: surprisePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1 forwards; }
+  .stage.surprised .eye { transform: scale(1.22); box-shadow: 0 0 18px #E0F2FE, inset 0 0 8px #FFFFFF; }
+  .stage.surprised .pupil { transform: scale(0.72); }
+
+  /* Curious */
+  .stage.curious .body-wrap { animation: curiousTilt 1.9s ease-in-out infinite; }
+  .stage.curious #eyeL { transform: scale(1.14); }
+  .stage.curious #eyeR { transform: scale(0.88); }
+  .stage.curious .mb-think { display: flex; }
+
+  /* Tired / Sleepy */
+  .stage.sleepy .body-wrap, .stage.tired .body-wrap { animation: floatSleepy 5.2s ease-in-out infinite; }
+  .stage.sleepy .eye, .stage.tired .eye { background: transparent; border: none; box-shadow: none; }
+  .stage.sleepy .pupil, .stage.tired .pupil { display: none; }
+  .stage.sleepy .expr-sleep, .stage.tired .expr-sleep { display: block; }
+
+  /* Dizzy / Shake */
+  .stage.dizzy .body-wrap, .stage.shake .body-wrap { animation: dizzyWobble 0.45s ease-in-out infinite; }
+  .stage.dizzy .eye, .stage.shake .eye { background: #0C4A6E; }
+  .stage.dizzy .pupil, .stage.shake .pupil { display: none; }
+  .stage.dizzy .expr-dizzy, .stage.shake .expr-dizzy { display: block; animation: spinEye 0.8s linear infinite; }
+
+  /* Hot */
+  .stage.hot .body-wrap { animation: floatSleepy 2.4s ease-in-out infinite; }
+  .stage.hot .eye { border-color: #FDBA74; box-shadow: 0 0 14px rgba(251, 146, 60, 0.95); }
+  .stage.hot .mb-hot { display: flex; }
+
+  /* Wake / Jumps / Movie */
+  .stage.wake .body-wrap, .stage.mini_jumps .body-wrap { animation: jellyJump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 2; }
+  .stage.movie .glasses { display: flex; }
+
+  @keyframes floatIdle {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-6px) scale(1.025); }
+  }
+  @keyframes floatSleepy {
+    0%, 100% { transform: translateY(0px) scale(0.97); }
+    50% { transform: translateY(-3px) scale(1.0); }
+  }
+  @keyframes pulseListen {
+    0%, 100% { transform: scale(1.03); }
+    50% { transform: scale(1.09); }
+  }
+  @keyframes speakTalk {
+    0%, 100% { transform: translate3d(0, 0px, 0) scale(1.02, 0.98); }
+    50% { transform: translate3d(0, -5px, 0) scale(1.06, 1.07); }
+  }
+  @keyframes mouthTalk {
+    0%, 100% { transform: scaleX(0.65) scaleY(0.45); opacity: 0.72; }
+    50% { transform: scaleX(1.18) scaleY(1.25); opacity: 1; }
+  }
+  @keyframes speakPupil {
+    0%, 100% { transform: scale(1.0); }
+    50% { transform: scale(1.22); }
+  }
+  @keyframes thinkTilt {
+    0%, 100% { transform: rotate(-5deg) translateY(-2px); }
+    50% { transform: rotate(4deg) translateY(-6px); }
+  }
+  @keyframes thinkLook {
+    0%, 100% { transform: translate(3px, -3.5px); }
+    50% { transform: translate(-2px, -3.5px); }
+  }
+  @keyframes searchBob {
+    0%, 100% { transform: translateX(-3px) scale(1.02); }
+    50% { transform: translateX(3px) scale(1.06); }
+  }
+  @keyframes radarScan {
+    0%, 100% { transform: translate(-4.5px, 0px); }
+    50% { transform: translate(4.5px, 0px); }
+  }
+  @keyframes readLines {
+    0% { transform: translate(-4px, -2px); }
+    35% { transform: translate(4px, -2px); }
+    40% { transform: translate(-4px, 2px); }
+    85% { transform: translate(4px, 2px); }
+    100% { transform: translate(-4px, -2px); }
+  }
+  @keyframes scanPulse {
+    0% { transform: scale(0.86); opacity: 0.9; }
+    100% { transform: scale(1.38); opacity: 0; }
+  }
+  @keyframes chargeRise {
+    0%, 100% { transform: translateY(0px) scale(1.02); }
+    50% { transform: translateY(-9px) scale(1.09); }
+  }
+  @keyframes musicBounce {
+    0%, 100% { transform: translateY(0px) scale(1, 1) rotate(-3deg); }
+    50% { transform: translateY(-9px) scale(1.06, 0.95) rotate(3deg); }
+  }
+  @keyframes partyJump {
+    0%, 100% { transform: translateY(0px) scale(1.04, 0.96) rotate(-4deg); }
+    50% { transform: translateY(-13px) scale(0.98, 1.09) rotate(4deg); }
+  }
+  @keyframes greetWave {
+    0%, 100% { transform: rotate(-6deg) translateY(0px); }
+    50% { transform: rotate(8deg) translateY(-7px); }
+  }
+  @keyframes careSway {
+    0%, 100% { transform: rotate(-4deg) scale(1.01); }
+    50% { transform: rotate(4deg) scale(1.04); }
+  }
+  @keyframes proudStand {
+    0%, 100% { transform: translateY(-2px) scale(1.03); }
+    50% { transform: translateY(-6px) scale(1.07); }
+  }
+  @keyframes surprisePop {
+    0% { transform: scale(0.92); }
+    65% { transform: scale(1.14) translateY(-8px); }
+    100% { transform: scale(1.05) translateY(-3px); }
+  }
+  @keyframes curiousTilt {
+    0%, 100% { transform: rotate(9deg) translateY(-2px); }
+    50% { transform: rotate(13deg) translateY(-5px); }
+  }
+  @keyframes dizzyWobble {
+    0%, 100% { transform: rotate(-10deg) translateX(-4px); }
+    50% { transform: rotate(10deg) translateX(4px); }
+  }
+  @keyframes jellyJump {
+    0% { transform: scale(1, 1) translateY(0); }
+    30% { transform: scale(1.14, 0.86) translateY(4px); }
+    65% { transform: scale(0.92, 1.12) translateY(-12px); }
+    100% { transform: scale(1, 1) translateY(0); }
+  }
+  @keyframes badgePop {
+    0%, 100% { transform: scale(0.92) translateY(0px); opacity: 0.9; }
+    50% { transform: scale(1.1) translateY(-3px); opacity: 1; }
+  }
+  @keyframes sparkFloat {
+    0%, 100% { opacity: 0; transform: translateY(6px) scale(0.6); }
+    50% { opacity: 0.85; transform: translateY(-10px) scale(1.15); }
+  }
+  @keyframes spinEye {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <div class="sparks">
+      <span class="spark s1"></span>
+      <span class="spark s2"></span>
+      <span class="spark s3"></span>
+      <span class="spark s4"></span>
+    </div>
+    <div class="body-wrap">
+      <img class="avatar" src="companion_23_3d.png" alt="Spedo 23" />
+      <div class="scan-ring"></div>
+      <div class="eyes-layer">
+        <div class="eye" id="eyeL">
+          <div class="pupil" id="pupilL">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M20 4 L23.5 16.5 L36 20 L23.5 23.5 L20 36 L16.5 23.5 L4 20 L16.5 16.5 Z" fill="#FFFFFF"/>
+              <circle cx="30" cy="10" r="3" fill="#E0F2FE"/>
+            </svg>
+          </div>
+          <svg class="expr-svg expr-happy" viewBox="0 0 40 40" fill="none">
+            <path d="M7 25 Q20 9 33 25" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <svg class="expr-svg expr-star" viewBox="0 0 40 40" fill="none">
+            <path d="M20 3 L24.5 15.5 L37 20 L24.5 24.5 L20 37 L15.5 24.5 L3 20 L15.5 15.5 Z" fill="#FDE047"/>
+          </svg>
+          <svg class="expr-svg expr-heart" viewBox="0 0 40 40" fill="none">
+            <path d="M20 34 C10 26 4 19 4 13 C4 8 8 4 13 4 C16.5 4 19 6 20 8.5 C21 6 23.5 4 27 4 C32 4 36 8 36 13 C36 19 30 26 20 34 Z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2"/>
+          </svg>
+          <svg class="expr-svg expr-sleep" viewBox="0 0 40 40" fill="none">
+            <path d="M8 22 Q20 29 32 22" stroke="#BAE6FD" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+          <svg class="expr-svg expr-dizzy" viewBox="0 0 40 40" fill="none">
+            <path d="M20 20 m-11 0 a11 11 0 1 1 22 0 a8 8 0 1 1 -16 0 a5 5 0 1 1 10 0" stroke="#E0F2FE" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="eye" id="eyeR">
+          <div class="pupil" id="pupilR">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M20 4 L23.5 16.5 L36 20 L23.5 23.5 L20 36 L16.5 23.5 L4 20 L16.5 16.5 Z" fill="#FFFFFF"/>
+              <circle cx="30" cy="10" r="3" fill="#E0F2FE"/>
+            </svg>
+          </div>
+          <svg class="expr-svg expr-happy" viewBox="0 0 40 40" fill="none">
+            <path d="M7 25 Q20 9 33 25" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <svg class="expr-svg expr-star" viewBox="0 0 40 40" fill="none">
+            <path d="M20 3 L24.5 15.5 L37 20 L24.5 24.5 L20 37 L15.5 24.5 L3 20 L15.5 15.5 Z" fill="#FDE047"/>
+          </svg>
+          <svg class="expr-svg expr-heart" viewBox="0 0 40 40" fill="none">
+            <path d="M20 34 C10 26 4 19 4 13 C4 8 8 4 13 4 C16.5 4 19 6 20 8.5 C21 6 23.5 4 27 4 C32 4 36 8 36 13 C36 19 30 26 20 34 Z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2"/>
+          </svg>
+          <svg class="expr-svg expr-sleep" viewBox="0 0 40 40" fill="none">
+            <path d="M8 22 Q20 29 32 22" stroke="#BAE6FD" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
+          <svg class="expr-svg expr-dizzy" viewBox="0 0 40 40" fill="none">
+            <path d="M20 20 m-11 0 a11 11 0 1 1 22 0 a8 8 0 1 1 -16 0 a5 5 0 1 1 10 0" stroke="#E0F2FE" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="talk-mouth"></div>
+      <div class="glasses">
+        <div class="lens l"></div>
+        <div class="lens r"></div>
+      </div>
+
+      <!-- Mood Badges -->
+      <div class="mood-badge mb-think">
+        <svg viewBox="0 0 40 40"><circle cx="11" cy="24" r="4" fill="#BAE6FD"/><circle cx="20" cy="18" r="5" fill="#7DD3FC"/><circle cx="30" cy="12" r="5.5" fill="#FFFFFF"/></svg>
+      </div>
+      <div class="mood-badge mb-search">
+        <svg viewBox="0 0 40 40" fill="none"><circle cx="17" cy="17" r="10" stroke="#34D399" stroke-width="4"/><line x1="25" y1="25" x2="35" y2="35" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="mood-badge mb-read">
+        <svg viewBox="0 0 40 40" fill="none"><rect x="6" y="10" width="28" height="20" rx="4" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="2.5"/><line x1="12" y1="16" x2="28" y2="16" stroke="#FFFFFF" stroke-width="2.5"/><line x1="12" y1="22" x2="24" y2="22" stroke="#FFFFFF" stroke-width="2.5"/></svg>
+      </div>
+      <div class="mood-badge mb-work">
+        <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="11" stroke="#38BDF8" stroke-width="4" stroke-dasharray="18 8"/></svg>
+      </div>
+      <div class="mood-badge mb-charge">
+        <svg viewBox="0 0 40 40"><path d="M23 3 L9 22 H20 L17 37 L31 18 H20 Z" fill="#FDE047" stroke="#FFFFFF" stroke-width="1.5"/></svg>
+      </div>
+      <div class="mood-badge mb-music">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M16 28 V11 L32 7 V24" stroke="#7DD3FC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="28" r="5" fill="#38BDF8"/><circle cx="28" cy="24" r="5" fill="#38BDF8"/></svg>
+      </div>
+      <div class="mood-badge mb-star">
+        <svg viewBox="0 0 40 40"><path d="M20 3 L24.5 15 L37 20 L24.5 25 L20 37 L15.5 25 L3 20 L15.5 15 Z" fill="#FDE047"/></svg>
+      </div>
+      <div class="mood-badge mb-greet">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#FDE047"/><path d="M20 3 V8 M20 32 V37 M3 20 H8 M32 20 H37 M8 8 L12 12 M28 28 L32 32 M32 8 L28 12 M8 32 L12 28" stroke="#FDE047" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <div class="mood-badge mb-heart">
+        <svg viewBox="0 0 40 40"><path d="M20 35 C9 26 4 19 4 13 C4 8 8 4 13 4 C16.5 4 19 6 20 8.5 C21 6 23.5 4 27 4 C32 4 36 8 36 13 C36 19 31 26 20 35 Z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/></svg>
+      </div>
+      <div class="mood-badge mb-hot">
+        <svg viewBox="0 0 40 40"><path d="M20 5 C26 14 31 20 31 26 A11 11 0 0 1 9 26 C9 20 14 14 20 5 Z" fill="#FB923C" stroke="#FEF08A" stroke-width="2"/></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    const stage = document.getElementById('stage');
+    const eyeL = document.getElementById('eyeL');
+    const eyeR = document.getElementById('eyeR');
+    const pupilL = document.getElementById('pupilL');
+    const pupilR = document.getElementById('pupilR');
+    const emotions = [
+      'listening','speaking','thinking','searching','reading','working',
+      'charging','music','happy','celebrating','excited','greeting',
+      'care','proud','surprised','curious','sleepy','tired','dizzy',
+      'shake','hot','wake','mini_jumps','movie'
+    ];
+    const aliases = {
+      'advance_search': 'searching',
+      'reading_screen': 'reading',
+      'reading_book': 'reading',
+      'movie_mode': 'movie',
+      'tired_resting': 'tired',
+      'docked': 'normal'
+    };
+
+    let currentTiltX = 0;
+    let currentTiltY = 0;
+    let currentScaleX = 1;
+    let currentScaleY = 1;
+    let voiceBoost = 0;
+
+    function applyTransform() {
+      const sx = +(currentScaleX + voiceBoost * 0.10).toFixed(3);
+      const sy = +(currentScaleY + voiceBoost * 0.12).toFixed(3);
+      stage.style.transform = `translate3d(0,0,0) rotateX(${currentTiltX}deg) rotateY(${currentTiltY}deg) scale(${sx}, ${sy})`;
+    }
+
+    window.setVoiceLevel = function(lvl) {
+      const v = Math.max(0, Math.min(1, Number(lvl) || 0));
+      voiceBoost = v;
+      const g = (10 + v * 12).toFixed(0);
+      eyeL.style.boxShadow = `0 0 ${g}px #38BDF8, inset 0 0 6px #FFFFFF`;
+      eyeR.style.boxShadow = `0 0 ${g}px #38BDF8, inset 0 0 6px #FFFFFF`;
+      applyTransform();
+    };
+
+    window.setEmotion = function(em) {
+      const raw = String(em || '').toLowerCase().trim();
+      const mapped = aliases[raw] || raw;
+      emotions.forEach(c => stage.classList.remove(c));
+      if (mapped && mapped !== 'normal' && emotions.includes(mapped)) {
+        stage.classList.add(mapped);
+      }
+    };
+
+    window.setLook = function(x, y) {
+      const px = Math.max(-1, Math.min(1, Number(x) || 0));
+      const py = Math.max(-1, Math.min(1, Number(y) || 0));
+      const moveX = (px * 4.5).toFixed(1);
+      const moveY = (py * 3.5).toFixed(1);
+      pupilL.style.transform = `translate(${moveX}px, ${moveY}px)`;
+      pupilR.style.transform = `translate(${moveX}px, ${moveY}px)`;
+      currentTiltY = +(px * 12).toFixed(1);
+      currentTiltX = +(-py * 10).toFixed(1);
+      applyTransform();
+    };
+
+    window.setTilt = function(rx, ry) {
+      currentTiltX = Math.max(-18, Math.min(18, Number(rx) || 0));
+      currentTiltY = Math.max(-18, Math.min(18, Number(ry) || 0));
+      const lookX = Math.max(-1, Math.min(1, currentTiltY / 16));
+      const lookY = Math.max(-1, Math.min(1, -currentTiltX / 16));
+      pupilL.style.transform = `translate(${(lookX * 4).toFixed(1)}px, ${(lookY * 3).toFixed(1)}px)`;
+      pupilR.style.transform = `translate(${(lookX * 4).toFixed(1)}px, ${(lookY * 3).toFixed(1)}px)`;
+      applyTransform();
+    };
+
+    window.setDrag = function(dx, dy) {
+      const clampX = Math.max(-22, Math.min(22, Number(dx) || 0));
+      const clampY = Math.max(-22, Math.min(22, Number(dy) || 0));
+      currentTiltY = +(clampX * 0.85).toFixed(1);
+      currentTiltX = +(-clampY * 0.7).toFixed(1);
+      const mag = Math.min(0.12, (Math.abs(clampX) + Math.abs(clampY)) * 0.004);
+      currentScaleX = +(1 + mag).toFixed(3);
+      currentScaleY = +(1 - mag * 0.7).toFixed(3);
+      applyTransform();
+    };
+
+    function scheduleBlink() {
+      const delay = 2600 + Math.random() * 2600;
+      setTimeout(() => {
+        if (!stage.classList.contains('sleepy') && !stage.classList.contains('tired')) {
+          eyeL.classList.add('blink');
+          eyeR.classList.add('blink');
+          setTimeout(() => {
+            eyeL.classList.remove('blink');
+            eyeR.classList.remove('blink');
+          }, 135);
+        }
+        scheduleBlink();
+      }, delay);
+    }
+    scheduleBlink();
+  </script>
+</body>
+</html>

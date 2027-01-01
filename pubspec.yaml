@@ -1,0 +1,60 @@
+name: spedo_ai
+description: Spedo AI v6 - Flagship 3D AI Brain, Alexa-Style Google-Free Vosk Voice, Hybrid Living 3D 23 & 29 Companions, Jarvis Control, Mobile Doctor, PDF Maker, Mandatory Supabase Google Login, and Exclusive Spedo Devices.
+publish_to: 'none'
+version: 1.6.9+8
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  http: ^1.2.2
+  supabase_flutter: ^2.8.1
+  shared_preferences: ^2.3.3
+  webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.3.0
+  pdf: ^3.11.1
+  path_provider: ^2.1.5
+  permission_handler: ^11.3.1
+  battery_plus: ^6.2.1
+  connectivity_plus: ^7.3.1
+  url_launcher: ^6.3.1
+  package_info_plus: ^8.1.2
+  flutter_tts: ^4.2.0
+  image_picker: ^1.1.2
+  file_picker: ^10.3.7
+  livekit_client: ^2.16.0
+  flutter_secure_storage: 9.2.4
+  crypto: 3.0.8
+  share_plus: 10.1.4
+  image: ^4.13.1
+  video_player: ^2.9.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+dependency_overrides:
+  # image uses decodeLazy, which is missing from archive 4.0.9.
+  archive: 4.7.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#04060F"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brain/
+    - assets/companions/
+    - assets/icon/
+    - assets/knowledge/

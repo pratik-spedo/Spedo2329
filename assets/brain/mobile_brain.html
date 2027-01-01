@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spedo AI 3D Neural Brain</title>
+  <style>
+    :root {
+      --spedo-accent: #00E5FF;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: transparent;
+      background-image:
+        radial-gradient(circle at 22% 24%, rgba(0, 229, 255, 0.08) 0%, transparent 48%),
+        radial-gradient(circle at 80% 72%, rgba(140, 158, 255, 0.08) 0%, transparent 48%);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 84px;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    #brainCanvas {
+      display: block;
+    }
+
+    /* Colorful Neon Flying Data Packet (Input -> Brain -> Output) */
+    .flying-pack {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .flying-pack.to-brain {
+      background: linear-gradient(135deg, #00FFC6, #00E5FF, #38BDF8);
+      color: #031018;
+      box-shadow: 0 0 22px #00E5FF, 0 0 42px rgba(0, 255, 198, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+    .flying-pack.from-brain {
+      background: linear-gradient(135deg, #2979FF, #8C9EFF, #E040FB);
+      color: #ffffff;
+      box-shadow: 0 0 24px #8C9EFF, 0 0 46px rgba(224, 64, 251, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="brainCanvas"></canvas>
+  </div>
+  <div id="flyingPack" class="flying-pack"></div>
+
+  <script>
+    const canvas = document.getElementById('brainCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+    const flyingPack = document.getElementById('flyingPack');
+
+    const TAU = Math.PI * 2;
+
+    const COLORS = {
+      idle: [0, 229, 255],
+      listening: [0, 255, 198],
+      thinking: [41, 121, 255],
+      working: [255, 23, 68],
+      speaking: [140, 158, 255]
+    };
+
+    const RING_PALETTES = {
+      idle: [[0, 229, 255], [0, 255, 198], [140, 158, 255]],
+      listening: [[0, 255, 198], [0, 229, 255], [105, 240, 174]],
+      thinking: [[41, 121, 255], [0, 229, 255], [179, 136, 255]],
+      working: [[255, 23, 68], [255, 110, 64], [255, 64, 129]],
+      speaking: [[140, 158, 255], [224, 64, 251], [0, 229, 255]]
+    };
+
+    const NEON_POOL = [
+      [0, 229, 255], [0, 255, 198], [140, 158, 255],
+      [255, 64, 129], [255, 179, 0], [234, 128, 252], [105, 240, 174]
+    ];
+
+    const BLUE = [41, 121, 255];
+
+    let currentState = 'idle';
+    let level = 0.65;
+    let impactFlash = 0;
+    let ringPulseBoost = 0;
+    let activePalette = RING_PALETTES.idle.map(c => [...c]);
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    const rngShape = mulberry32(7);
+    const rngSim = mulberry32(11);
+
+    function gauss(rng) {
+      const u = 1 - rng();
+      const v = rng();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+    }
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    function lerpColor(c1, c2, t) {
+      return [
+        c1[0] + (c2[0] - c1[0]) * t,
+        c1[1] + (c2[1] - c1[1]) * t,
+        c1[2] + (c2[2] - c1[2]) * t
+      ];
+    }
+
+    function rgba(c, a) {
+      return `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${clamp(a, 0, 1)})`;
+    }
+
+    function getRingGradientColor(normAngle, palette) {
+      const t = ((normAngle % 1) + 1) % 1;
+      const scaled = t * 3;
+      const idx = Math.floor(scaled) % 3;
+      const nextIdx = (idx + 1) % 3;
+      const frac = scaled - Math.floor(scaled);
+      return lerpColor(palette[idx], palette[nextIdx], frac);
+    }
+
+    const nodes = [];
+    const edges = [];
+    const adj = [];
+    const shell = [];
+    const back = [];
+
+    function initBrain(count = 200) {
+      const nCb = Math.round(count * 0.12);
+      const nStem = Math.round(count * 0.06);
+      const nMain = count - nCb - nStem;
+
+      for (let i = 0; i < nMain; i++) {
+        let dx, dy, dz, len;
+        do {
+          dx = gauss(rngShape);
+          dy = gauss(rngShape);
+          dz = gauss(rngShape);
+          len = Math.hypot(dx, dy, dz);
+        } while (len < 1e-3);
+        dx /= len; dy /= len; dz /= len;
+
+        const fold = 1 +
+          0.07 * Math.sin(7 * dx + 3 * dz) * Math.sin(6 * dy + 2 * dx) +
+          0.04 * Math.sin(11 * dz + 5 * dy);
+        const onShell = rngShape() < 0.72;
+        const inner = onShell ? 1.0 : 0.45 + 0.40 * rngShape();
+
+        let x = 0.78 * dx * fold * inner;
+        let y = 0.62 * dy * fold * inner;
+        const z = 1.00 * dz * fold * inner;
+        if (y < -0.25) y = -0.25 + (y + 0.25) * 0.45;
+        x += x >= 0 ? 0.05 : -0.05;
+
+        nodes.push({ x, y, z, shell: onShell, radius: Math.hypot(x, y, z), act: 0, customCol: null });
+      }
+
+      for (let i = 0; i < nCb; i++) {
+        const dx = gauss(rngShape);
+        const dy = gauss(rngShape);
+        const dz = gauss(rngShape);
+        const len = Math.max(1e-3, Math.hypot(dx, dy, dz));
+        const k = 0.55 + 0.45 * rngShape();
+        const x = 0.34 * dx / len * k;
+        const y = -0.50 + 0.18 * dy / len * k;
+        const z = -0.58 + 0.26 * dz / len * k;
+        nodes.push({ x, y, z, shell: true, radius: Math.hypot(x, y, z), act: 0, customCol: null });
+      }
+
+      for (let i = 0; i < nStem; i++) {
+        const t = rngShape();
+        const x = (rngShape() - 0.5) * 0.06;
+        const y = -0.42 - 0.38 * t;
+        const z = -0.18 - 0.10 * t + (rngShape() - 0.5) * 0.05;
+        nodes.push({ x, y, z, shell: false, radius: Math.hypot(x, y, z), act: 0, customCol: null });
+      }
+
+      for (let i = 0; i < nodes.length; i++) {
+        adj.push([]);
+        if (nodes[i].shell) shell.push(i);
+        if (nodes[i].z < -0.2) back.push(i);
+      }
+
+      const seen = new Set();
+      for (let i = 0; i < nodes.length; i++) {
+        const d = [];
+        for (let j = 0; j < nodes.length; j++) {
+          if (i === j) continue;
+          const distSq = (nodes[i].x - nodes[j].x) ** 2 +
+                         (nodes[i].y - nodes[j].y) ** 2 +
+                         (nodes[i].z - nodes[j].z) ** 2;
+          d.push({ distSq, j });
+        }
+        d.sort((p, q) => p.distSq - q.distSq);
+
+        for (let k = 0; k < 3 && k < d.length; k++) {
+          if (k > 0 && d[k].distSq > 0.25) break;
+          const j = d[k].j;
+          const a = Math.min(i, j);
+          const b = Math.max(i, j);
+          const key = `${a}-${b}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          adj[a].push(edges.length);
+          adj[b].push(edges.length);
+          edges.push({ a, b, act: 0, customCol: null });
+        }
+      }
+    }
+
+    initBrain(200);
+
+    const ringSparks = [];
+    const ringShockwaves = [];
+    for (let i = 0; i < 42; i++) {
+      ringSparks.push({
+        angle: rngSim() * TAU,
+        radius: 0.72 + rngSim() * 0.65,
+        speed: (0.45 + rngSim() * 1.1) * (rngSim() < 0.5 ? 1 : -1),
+        yOffset: (rngSim() - 0.5) * 0.14,
+        size: 1.0 + rngSim() * 2.0,
+        phase: rngSim() * TAU,
+        colorSlot: i % 3
+      });
+    }
+
+    function spawnRingShockwave() {
+      ringPulseBoost = 1.0;
+      ringShockwaves.push({ radius: 0.72, maxRadius: 1.62, alpha: 0.95 });
+    }
+
+    const pulses = [];
+    let time = 0;
+    let energy = 0.25;
+    let spin = 0.5;
+    let think = 0;
+    let ringPhase = 0;
+    let yaw = 0.6;
+    let pitchOff = 0;
+    let scanY = 0;
+    let color = [...COLORS.idle];
+    let spawnAcc = 0;
+
+    function getPulseColor() {
+      if (currentState === 'thinking') return COLORS.thinking;
+      if (currentState === 'working') return COLORS.working;
+      if (currentState === 'listening') return COLORS.listening;
+      if (currentState === 'speaking') return COLORS.speaking;
+      return NEON_POOL[Math.floor(rngSim() * NEON_POOL.length)];
+    }
+
+    function addPulse(edgeIdx, fromNode, customCol = null) {
+      if (pulses.length >= 140) return;
+      const fwd = edges[edgeIdx].a === fromNode;
+      const speedMult = currentState === 'working' ? 0.55 : (0.8 + 0.6 * think);
+      const speed = (1.3 + 1.2 * rngSim()) * speedMult;
+      pulses.push({ edge: edgeIdx, fwd, speed, t: 0, customCol });
+    }
+
+    function spawn(state, overrideCol = null) {
+      let node;
+      if (state === 'listening') {
+        node = shell[Math.floor(rngSim() * shell.length)];
+      } else if (state === 'speaking') {
+        node = back.length === 0
+          ? Math.floor(rngSim() * nodes.length)
+          : back[Math.floor(rngSim() * back.length)];
+      } else {
+        node = Math.floor(rngSim() * nodes.length);
+      }
+
+      const list = adj[node];
+      if (list.length === 0) return;
+
+      let best = list[Math.floor(rngSim() * list.length)];
+      const me = nodes[node];
+      for (let i = 0; i < 3; i++) {
+        const cand = list[Math.floor(rngSim() * list.length)];
+        const ed = edges[cand];
+        const other = nodes[ed.a === node ? ed.b : ed.a];
+        let ok = true;
+        if (state === 'listening') ok = other.radius < me.radius;
+        else if (state === 'speaking') ok = other.z > me.z;
+        if (ok) {
+          best = cand;
+          break;
+        }
+      }
+      addPulse(best, node, overrideCol || getPulseColor());
+    }
+
+    function triggerColorBurst(rgb, count = 22) {
+      impactFlash = 1.0;
+      spawnRingShockwave();
+      for (let i = 0; i < count; i++) {
+        spawn(currentState === 'working' ? 'working' : 'thinking', rgb);
+      }
+    }
+
+    function tint(col, x, thk) {
+      if (currentState === 'working') return col;
+      if (x >= 0) return col;
+      return lerpColor(col, BLUE, 0.42 * (1 - thk * 0.8));
+    }
+
+    let isDraggingBrain = false;
+    let lastX = 0, lastY = 0;
+    container.addEventListener('pointerdown', (e) => {
+      isDraggingBrain = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDraggingBrain) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw += dx * 0.012;
+      pitchOff = clamp(pitchOff + dy * 0.006, -0.7, 0.7);
+    });
+    window.addEventListener('pointerup', () => { isDraggingBrain = false; });
+
+    function getBrainCenter() {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height * 0.48
+      };
+    }
+
+    function animatePack(startX, startY, endX, endY, text, packClass, duration, onComplete) {
+      flyingPack.className = `flying-pack ${packClass}`;
+      flyingPack.textContent = text;
+      flyingPack.style.opacity = '1';
+
+      const midX = (startX + endX) / 2 + (packClass === 'to-brain' ? -46 : 46);
+      const midY = Math.min(startY, endY) - 64;
+      const startTime = performance.now();
+
+      function step(now) {
+        const t = clamp((now - startTime) / duration, 0, 1);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const inv = 1 - ease;
+        const x = inv * inv * startX + 2 * inv * ease * midX + ease * ease * endX;
+        const y = inv * inv * startY + 2 * inv * ease * midY + ease * ease * endY;
+        const packScale = packClass === 'to-brain' ? (1 - 0.65 * ease) : (0.35 + 0.75 * ease);
+
+        flyingPack.style.left = `${x}px`;
+        flyingPack.style.top = `${y}px`;
+        flyingPack.style.transform = `translate(-50%, -50%) scale(${packScale})`;
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          flyingPack.style.opacity = '0';
+          if (onComplete) onComplete();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = window.innerWidth;
+      const h = window.innerHeight - 84;
+      const size = Math.max(220, Math.min(w, h) * 0.94);
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      let targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed;
+      if (currentState === 'idle') {
+        [targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed] = [0.30, 0.55, 0.0, 4.0, 0.16, 0.85];
+      } else if (currentState === 'listening') {
+        [targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed] = [0.65 + 0.35 * level, 0.95, 0.0, 12.0, 0.18, 1.25];
+      } else if (currentState === 'thinking') {
+        [targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed] = [0.95, 1.9, 1.0, 16.0, 0.20, 2.25];
+      } else if (currentState === 'working') {
+        [targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed] = [0.78, 0.42, 0.95, 8.5, 0.16, 0.52];
+      } else {
+        [targetEnergy, targetSpin, targetThink, rate, branch, ringSpeed] = [0.75 + 0.25 * level, 1.05, 0.0, 13.0, 0.18, 1.15];
+      }
+
+      const k = 1 - Math.exp(-dt * 4.0);
+      energy += (targetEnergy - energy) * k;
+      spin += (targetSpin - spin) * k;
+      think += (targetThink - think) * k;
+      color = lerpColor(color, COLORS[currentState] || COLORS.idle, k);
+
+      const targetPal = RING_PALETTES[currentState] || RING_PALETTES.idle;
+      for (let i = 0; i < 3; i++) {
+        activePalette[i] = lerpColor(activePalette[i], targetPal[i], k);
+      }
+
+      impactFlash *= Math.exp(-dt * 5.0);
+      ringPulseBoost *= Math.exp(-dt * 3.6);
+
+      time += dt;
+      yaw += dt * 0.28 * spin;
+      pitchOff *= Math.exp(-dt * 0.8);
+      ringPhase += dt * ringSpeed * (1 + ringPulseBoost * 0.8);
+      scanY = Math.sin(ringPhase);
+
+      for (const sp of ringSparks) {
+        sp.angle += dt * sp.speed * (ringSpeed * 0.85 + ringPulseBoost * 1.1);
+      }
+      for (let i = ringShockwaves.length - 1; i >= 0; i--) {
+        const sw = ringShockwaves[i];
+        sw.radius += dt * 0.95;
+        sw.alpha *= Math.exp(-dt * 3.2);
+        if (sw.alpha < 0.03 || sw.radius >= sw.maxRadius) {
+          ringShockwaves.splice(i, 1);
+        }
+      }
+
+      spawnAcc += rate * dt;
+      while (spawnAcc >= 1) {
+        spawnAcc -= 1;
+        spawn(currentState);
+      }
+
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.t += dt * p.speed;
+        const ed = edges[p.edge];
+        ed.act = 1.0;
+        if (p.customCol) ed.customCol = p.customCol;
+
+        if (p.t >= 1) {
+          const dest = p.fwd ? ed.b : ed.a;
+          nodes[dest].act = 1.0;
+          if (p.customCol) nodes[dest].customCol = p.customCol;
+
+          for (const ei of adj[dest]) {
+            if (ei !== p.edge && rngSim() < branch) {
+              addPulse(ei, dest, p.customCol);
+            }
+          }
+          pulses.splice(i, 1);
+        }
+      }
+
+      const nodeDecay = Math.exp(-dt * 3.2);
+      const edgeDecay = Math.exp(-dt * 2.2);
+      for (const n of nodes) {
+        n.act *= nodeDecay;
+        if (n.act < 0.04) n.customCol = null;
+      }
+      for (const ed of edges) {
+        ed.act *= edgeDecay;
+        if (ed.act < 0.04) ed.customCol = null;
+      }
+
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function draw() {
+      const size = parseFloat(canvas.style.width);
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const unit = size / 2 / 1.35;
+      const scalePx = unit / 105;
+
+      const pitch = 0.30 + 0.06 * Math.sin(time * 0.35) + pitchOff;
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const camera = 3.2;
+
+      function project(x, y, z) {
+        const x1 = x * cosY + z * sinY;
+        const z1 = -x * sinY + z * cosY;
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
+        const s = camera / (camera - z2);
+        return {
+          px: cx + x1 * s * unit,
+          py: cy - y2 * s * unit,
+          depth: clamp((z2 + 1.2) / 2.4, 0.0, 1.0),
+          scale: s
+        };
+      }
+
+      if (impactFlash > 0.02) {
+        const flashRadius = (1.15 - impactFlash * 0.6) * unit;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 0.09 * unit, Math.max(10, flashRadius), 0, TAU);
+        ctx.strokeStyle = rgba(color, impactFlash * 0.65);
+        ctx.lineWidth = 3 * scalePx;
+        ctx.stroke();
+      }
+
+      const gy = -0.82;
+      const isRingHighlighted = currentState === 'thinking' || currentState === 'working';
+      const dynamicPulse = 1 + 0.18 * Math.sin(time * 4.5) * (0.4 + 0.6 * energy) + ringPulseBoost * 0.45;
+      const ringCenterProj = project(0, gy, 0);
+
+      const auraGrad = ctx.createRadialGradient(
+        ringCenterProj.px, ringCenterProj.py, 4 * scalePx,
+        ringCenterProj.px, ringCenterProj.py, 130 * scalePx * (0.9 + ringPulseBoost * 0.25)
+      );
+      auraGrad.addColorStop(0, rgba(activePalette[0], 0.24 + ringPulseBoost * 0.18));
+      auraGrad.addColorStop(0.5, rgba(activePalette[1], 0.11 + ringPulseBoost * 0.10));
+      auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(ringCenterProj.px, ringCenterProj.py, 130 * scalePx, 0, TAU);
+      ctx.fill();
+
+      for (const sw of ringShockwaves) {
+        const segSw = 60;
+        ctx.beginPath();
+        for (let i = 0; i <= segSw; i++) {
+          const a = (i / segSw) * TAU;
+          const p = project(Math.cos(a) * sw.radius, gy, Math.sin(a) * sw.radius);
+          if (i === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = rgba(activePalette[0], sw.alpha * 0.78);
+        ctx.lineWidth = 2.2 * scalePx;
+        ctx.stroke();
+      }
+
+      const rInner = 0.78 * (1 + ringPulseBoost * 0.04);
+      const innerRot = ringPhase * 1.35;
+      const innerArcCount = 12;
+      for (let arc = 0; arc < innerArcCount; arc++) {
+        const startA = (arc / innerArcCount) * TAU + innerRot;
+        const endA = startA + (TAU / innerArcCount) * 0.62;
+        const col = getRingGradientColor(arc / innerArcCount, activePalette);
+        const steps = 6;
+        let depthAvg = 0;
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const a = startA + (endA - startA) * (s / steps);
+          const p = project(Math.cos(a) * rInner, gy, Math.sin(a) * rInner);
+          depthAvg += p.depth;
+          if (s === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        depthAvg /= (steps + 1);
+        ctx.strokeStyle = rgba(col, (isRingHighlighted ? 0.68 : 0.38) * (0.45 + 0.55 * depthAvg));
+        ctx.lineWidth = (1.6 + 0.9 * dynamicPulse) * scalePx;
+        ctx.stroke();
+      }
+
+      const rMid = 1.02 * (1 + 0.025 * Math.sin(time * 3.2) + ringPulseBoost * 0.06);
+      const midRot = -ringPhase * 0.92;
+      const midSegs = 64;
+      for (let i = 0; i < midSegs; i++) {
+        const a1 = (i / midSegs) * TAU + midRot;
+        const a2 = ((i + 1) / midSegs) * TAU + midRot;
+        const p1 = project(Math.cos(a1) * rMid, gy, Math.sin(a1) * rMid);
+        const p2 = project(Math.cos(a2) * rMid, gy, Math.sin(a2) * rMid);
+        const segCol = getRingGradientColor(i / midSegs, activePalette);
+        const alpha = (isRingHighlighted ? 0.80 : 0.45) * (0.4 + 0.6 * p1.depth);
+
+        ctx.beginPath();
+        ctx.moveTo(p1.px, p1.py);
+        ctx.lineTo(p2.px, p2.py);
+        ctx.strokeStyle = rgba(segCol, alpha);
+        ctx.lineWidth = (2.0 + (isRingHighlighted ? 1.1 : 0.4) * dynamicPulse) * scalePx;
+        ctx.stroke();
+
+        if (i % 4 === 0) {
+          const tickLen = (i % 8 === 0) ? 0.09 : 0.05;
+          const ptOut = project(Math.cos(a1) * (rMid + tickLen), gy, Math.sin(a1) * (rMid + tickLen));
+          ctx.beginPath();
+          ctx.moveTo(p1.px, p1.py);
+          ctx.lineTo(ptOut.px, ptOut.py);
+          ctx.strokeStyle = rgba(lerpColor(segCol, [255, 255, 255], 0.45), alpha * 0.95);
+          ctx.lineWidth = (i % 8 === 0 ? 1.7 : 1.0) * scalePx;
+          ctx.stroke();
+        }
+      }
+
+      for (let m = 0; m < 3; m++) {
+        const mAngle = midRot + (m * TAU / 3);
+        const mp = project(Math.cos(mAngle) * rMid, gy, Math.sin(mAngle) * rMid);
+        const mCol = activePalette[m % 3];
+        ctx.beginPath();
+        ctx.arc(mp.px, mp.py, 5.2 * scalePx * dynamicPulse, 0, TAU);
+        ctx.fillStyle = rgba(mCol, 0.32);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(mp.px, mp.py, 2.5 * scalePx, 0, TAU);
+        ctx.fillStyle = rgba([255, 255, 255], 0.95);
+        ctx.fill();
+      }
+
+      const rOuter = 1.24 * (1 + ringPulseBoost * 0.08);
+      const outerRot = ringPhase * 0.58;
+      const dotCount = 48;
+      for (let i = 0; i < dotCount; i++) {
+        const a = (i / dotCount) * TAU + outerRot;
+        const p = project(Math.cos(a) * rOuter, gy, Math.sin(a) * rOuter);
+        const dotCol = getRingGradientColor(i / dotCount, activePalette);
+        const isMajorDot = i % 6 === 0;
+        const dotR = (isMajorDot ? 2.3 : 1.25) * scalePx * (0.7 + 0.4 * p.depth);
+
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, dotR, 0, TAU);
+        ctx.fillStyle = rgba(
+          isMajorDot ? lerpColor(dotCol, [255, 255, 255], 0.5) : dotCol,
+          (isRingHighlighted ? 0.84 : 0.48) * (0.35 + 0.65 * p.depth)
+        );
+        ctx.fill();
+      }
+
+      for (const sp of ringSparks) {
+        const floatY = gy + sp.yOffset + 0.04 * Math.sin(time * 2.8 + sp.phase);
+        const p = project(Math.cos(sp.angle) * sp.radius, floatY, Math.sin(sp.angle) * sp.radius);
+        const spCol = activePalette[sp.colorSlot];
+        const flicker = 0.55 + 0.45 * Math.sin(time * 6.0 + sp.phase);
+        const r = sp.size * scalePx * p.scale * 0.85;
+
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, r * 2.4, 0, TAU);
+        ctx.fillStyle = rgba(spCol, 0.22 * flicker * p.depth);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, r, 0, TAU);
+        ctx.fillStyle = rgba(lerpColor(spCol, [255, 255, 255], 0.55), 0.85 * flicker * p.depth);
+        ctx.fill();
+      }
+
+      for (const n of nodes) {
+        const p = project(n.x, n.y + 0.09, n.z);
+        n.px = p.px;
+        n.py = p.py;
+        n.depth = p.depth;
+        n.scale = p.scale;
+        n.wy = n.y + 0.09;
+      }
+
+      ctx.lineCap = 'round';
+      for (const ed of edges) {
+        const a = nodes[ed.a];
+        const b = nodes[ed.b];
+        const depth = (a.depth + b.depth) / 2;
+        const act = ed.act;
+        const alpha = clamp(0.05 + 0.13 * depth + 0.04 * energy + 0.68 * act * (0.4 + 0.6 * depth), 0, 0.95);
+        const activeCol = ed.customCol || tint(color, (a.x + b.x) / 2, think);
+        const finalCol = lerpColor(activeCol, [255, 255, 255], 0.42 * act);
+
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py);
+        ctx.lineTo(b.px, b.py);
+        ctx.strokeStyle = rgba(finalCol, alpha);
+        ctx.lineWidth = (0.7 + 0.85 * act) * scalePx * (0.7 + 0.5 * depth);
+        ctx.stroke();
+      }
+
+      const scanWorld = -0.05 + 0.72 * scanY;
+      if (think > 0.02) {
+        const scanSegs = 48;
+        for (let i = 0; i < scanSegs; i++) {
+          if (i % 4 === 3) continue;
+          const a1 = (i / scanSegs) * TAU + ringPhase * 0.75;
+          const a2 = ((i + 1) / scanSegs) * TAU + ringPhase * 0.75;
+          const p1 = project(Math.cos(a1) * 0.98, scanWorld, Math.sin(a1) * 1.18);
+          const p2 = project(Math.cos(a2) * 0.98, scanWorld, Math.sin(a2) * 1.18);
+          const sCol = getRingGradientColor(i / scanSegs, activePalette);
+
+          ctx.beginPath();
+          ctx.moveTo(p1.px, p1.py);
+          ctx.lineTo(p2.px, p2.py);
+          ctx.strokeStyle = rgba(sCol, 0.65 * think * (0.4 + 0.6 * p1.depth));
+          ctx.lineWidth = 2.0 * scalePx;
+          ctx.stroke();
+        }
+      }
+
+      for (const n of nodes) {
+        const band = think > 0.02 ? Math.max(0, 1 - Math.abs(n.wy - scanWorld) * 7) * think : 0;
+        const a = clamp(n.act + band + impactFlash * 0.4, 0, 1);
+        const baseAlpha = clamp(0.30 + 0.55 * n.depth + 0.15 * energy, 0, 1);
+        const col = n.customCol || tint(color, n.x, think);
+        const r = (1.0 + 1.5 * n.depth) * n.scale * (1 + 0.95 * a) * scalePx;
+
+        if (a > 0.08) {
+          ctx.beginPath();
+          ctx.arc(n.px, n.py, r * 3.3, 0, TAU);
+          ctx.fillStyle = rgba(col, 0.25 * a);
+          ctx.fill();
+        }
+
+        const fillCol = lerpColor(col, [255, 255, 255], 0.55 * a);
+        ctx.beginPath();
+        ctx.arc(n.px, n.py, r, 0, TAU);
+        ctx.fillStyle = rgba(fillCol, clamp(baseAlpha + 0.5 * a, 0, 1));
+        ctx.fill();
+      }
+
+      for (const p of pulses) {
+        const ed = edges[p.edge];
+        const from = nodes[p.fwd ? ed.a : ed.b];
+        const to = nodes[p.fwd ? ed.b : ed.a];
+        const t = clamp(p.t, 0, 1);
+        const t0 = clamp(t - 0.35, 0, 1);
+
+        const hx = from.px + (to.px - from.px) * t;
+        const hy = from.py + (to.py - from.py) * t;
+        const tx = from.px + (to.px - from.px) * t0;
+        const ty = from.py + (to.py - from.py) * t0;
+        const depth = from.depth + (to.depth - from.depth) * t;
+
+        const pCol = p.customCol || color;
+        const hot = lerpColor(pCol, [255, 255, 255], 0.65);
+
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(hx, hy);
+        ctx.strokeStyle = rgba(pCol, 0.40 + 0.55 * depth);
+        ctx.lineWidth = 2.0 * scalePx;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, (1.7 + 1.3 * depth) * scalePx, 0, TAU);
+        ctx.fillStyle = rgba(hot, 0.65 + 0.35 * depth);
+        ctx.fill();
+      }
+    }
+
+    requestAnimationFrame(loop);
+
+    /* FLUTTER <-> 3D BRAIN JAVASCRIPT BRIDGE */
+    window.setBrainState = function(st) {
+      if (!COLORS[st]) return;
+      currentState = st;
+      spawnRingShockwave();
+      triggerColorBurst(COLORS[st], 18);
+    };
+
+    window.pulseBrain = function() {
+      spawnRingShockwave();
+      triggerColorBurst(activePalette[0], 24);
+    };
+
+    window.setAccentTheme = function(hex) {
+      document.documentElement.style.setProperty('--spedo-accent', hex);
+    };
+
+    window.launchInputPacket = function(text) {
+      const label = (text && String(text).trim()) ? String(text).trim().slice(0, 22) : 'Command...';
+      const brainPos = getBrainCenter();
+      const startX = window.innerWidth * 0.5;
+      const startY = window.innerHeight - 54;
+      animatePack(startX, startY, brainPos.x, brainPos.y, '✦ ' + label, 'to-brain', 650, () => {
+        currentState = 'thinking';
+        triggerColorBurst(COLORS.thinking, 26);
+      });
+    };
+
+    window.launchOutputPacket = function(text) {
+      const label = (text && String(text).trim()) ? String(text).trim().slice(0, 22) : 'Spedo AI Reply';
+      const brainPos = getBrainCenter();
+      const endX = window.innerWidth * 0.5;
+      const endY = 108;
+      currentState = 'speaking';
+      triggerColorBurst(COLORS.speaking, 22);
+      animatePack(brainPos.x, brainPos.y, endX, endY, '⚡ ' + label, 'from-brain', 650, () => {
+        setTimeout(() => {
+          if (currentState === 'speaking') {
+            currentState = 'idle';
+          }
+        }, 1800);
+      });
+    };
+
+    window.triggerPacket = function(text) {
+      window.launchInputPacket(text || 'Command...');
+    };
+  </script>
+</body>
+</html>
