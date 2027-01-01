@@ -78,6 +78,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import java.io.File
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
@@ -109,6 +110,9 @@ class MainActivity : FlutterActivity() {
     private var suppressWakeResume = false
     private val liveAudioBridge = GeminiLiveAudioBridge()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val mediaIoExecutor = Executors.newFixedThreadPool(2) { task ->
+        Thread(task, "SpedoMediaIo").apply { isDaemon = true }
+    }
     private val liveAudioCallbackPending = AtomicBoolean(false)
     private var fastSpeechRecognizer: SpeechRecognizer? = null
     private var speechFocusRequest: AudioFocusRequest? = null
@@ -152,6 +156,7 @@ class MainActivity : FlutterActivity() {
             currentFlutterEngine = null
         }
         videoEditorChannel = null
+        mediaIoExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -243,11 +248,25 @@ class MainActivity : FlutterActivity() {
                     )
                     "extractAudio" -> {
                         val path = call.argument<String>("path")
-                        result.success(path?.let { extractAudioTrack(it) })
+                        if (path == null) {
+                            result.success(null)
+                        } else {
+                            mediaIoExecutor.execute {
+                                val extractedPath = extractAudioTrack(path)
+                                mainHandler.post { result.success(extractedPath) }
+                            }
+                        }
                     }
                     "saveVideoToGallery" -> {
                         val path = call.argument<String>("path")
-                        result.success(path?.let { saveVideoToGallery(it) } ?: false)
+                        if (path == null) {
+                            result.success(false)
+                        } else {
+                            mediaIoExecutor.execute {
+                                val saved = saveVideoToGallery(path)
+                                mainHandler.post { result.success(saved) }
+                            }
+                        }
                     }
                     else -> result.notImplemented()
                 }
