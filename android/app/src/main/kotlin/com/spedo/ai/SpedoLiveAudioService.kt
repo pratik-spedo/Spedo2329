@@ -44,6 +44,7 @@ class SpedoLiveAudioService : Service() {
         private val stopExecutor = Executors.newSingleThreadExecutor { task ->
             Thread(task, "SpedoLiveAudioStop").apply { isDaemon = true }
         }
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
         fun start(context: Context): Boolean {
             if (ContextCompat.checkSelfPermission(
@@ -94,7 +95,7 @@ class SpedoLiveAudioService : Service() {
             }
         }
 
-        fun stop(context: Context) {
+        fun stop(context: Context, onStopped: (() -> Unit)? = null) {
             onMicChunkCallback = null
             synchronized(pendingLock) {
                 pendingPcmQueue.clear()
@@ -103,11 +104,12 @@ class SpedoLiveAudioService : Service() {
             isForegroundActive = false
             val service = instance
             if (service != null) {
-                service.requestStopAudio()
+                service.requestStopAudio(onStopped = onStopped)
             } else {
                 try {
                     context.stopService(Intent(context, SpedoLiveAudioService::class.java))
                 } catch (_: Exception) {}
+                onStopped?.invoke()
             }
         }
 
@@ -158,11 +160,17 @@ class SpedoLiveAudioService : Service() {
     private val audioBridge = GeminiLiveAudioBridge()
     private var wakeLock: PowerManager.WakeLock? = null
 
-    private fun requestStopAudio(startId: Int? = null) {
+    private fun requestStopAudio(
+        startId: Int? = null,
+        onStopped: (() -> Unit)? = null
+    ) {
         stopExecutor.execute {
             stopAudioInternal()
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            if (startId == null) stopSelf() else stopSelfResult(startId)
+            mainHandler.post {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                if (startId == null) stopSelf() else stopSelfResult(startId)
+                onStopped?.invoke()
+            }
         }
     }
 

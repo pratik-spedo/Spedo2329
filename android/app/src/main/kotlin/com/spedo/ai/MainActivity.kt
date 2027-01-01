@@ -780,9 +780,10 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "stopLiveAudio" -> {
-                    SpedoLiveAudioService.stop(this)
-                    FlutterEngineCache.getInstance().remove(FLUTTER_ENGINE_CACHE_ID)
-                    result.success(true)
+                    SpedoLiveAudioService.stop(this) {
+                        FlutterEngineCache.getInstance().remove(FLUTTER_ENGINE_CACHE_ID)
+                        result.success(true)
+                    }
                 }
                 "requestBatteryUnrestricted" -> {
                     try {
